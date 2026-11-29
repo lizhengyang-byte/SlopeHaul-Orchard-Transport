@@ -26,7 +26,7 @@ LAYERS = {
 }
 
 
-def new_sheet(title: str, code: str, info: str, scale: str = "1:10"):
+def new_sheet(title: str, code: str, info: str, scale: str = "1:10", org: str = "SlopeHaul-P1"):
     """建 A3 图框 + 4 行标题栏，返回 (doc, msp)。"""
     doc = ezdxf.new("R2010", setup=True)
     doc.header["$INSUNITS"] = 4
@@ -49,7 +49,7 @@ def new_sheet(title: str, code: str, info: str, scale: str = "1:10"):
         (f"TITLE {title}", f"DWG NO {code}"),
         (f"MATERIAL {info}", f"SCALE {scale}"),
         ("DESIGNED L.SHANG RU  2026-11-28", "REV A1   UNIT mm"),
-        ("SlopeHaul-P1  Chengdu Jincheng College", "SHEET 1 OF 1"),
+        (f"{org}  Chengdu Jincheng College", "SHEET 1 OF 1"),
     ]
     for i, (a, b) in enumerate(rows):
         msp.add_text(a, height=3.0, dxfattribs={"layer": "TEXT", "style": "CN"}).set_placement((x0 + 3, y0 + 31 - i * 10))
