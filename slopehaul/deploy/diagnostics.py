@@ -40,6 +40,10 @@ FAULT_CODES: dict[int, tuple[Level, str]] = {
     1402: (Level.WARN, "RTK fix degraded"),
     1501: (Level.WARN, "payload near limit"),
     1502: (Level.ERROR, "payload over limit"),
+    2001: (Level.ERROR, "command heartbeat lost"),
+    2101: (Level.ERROR, "attitude deviation over limit"),
+    2002: (Level.ERROR, "CAN bus-off"),
+    2201: (Level.ERROR, "cabinet overtemperature"),
     9001: (Level.CRITICAL, "unknown critical fault"),
 }
 
@@ -60,7 +64,7 @@ class DeviceHealth:
 
 
 class HealthMonitor:
-    def __init__(self):
+    def __init__(self) -> None:
         self.devices: dict[str, DeviceHealth] = {}
         self._t = 0.0
 
