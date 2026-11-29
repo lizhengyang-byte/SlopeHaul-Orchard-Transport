@@ -15,6 +15,7 @@ from slopehaul.deploy.can_protocol import (
 from slopehaul.deploy.jetson_node import JetsonNode, NodeConfig, NodeStats, RecordTransport, skid_steer_mix
 from slopehaul.deploy.diagnostics import FAULT_CODES, DeviceHealth, DeviceState, HealthMonitor, Level
 from slopehaul.deploy.mission import MissionConfig, MissionRunner, Station, point_in_polygon
+from slopehaul.deploy.socketcan import SocketCanTransport, build_filters, decode_frame, encode_frame
 from slopehaul.deploy.supervisor import Supervisor, SupervisorConfig, SupervisorStats
 from slopehaul.deploy.winch import (
     WinchCommand,
@@ -57,6 +58,10 @@ __all__ = [
     "NodeStats",
     "RecordTransport",
     "skid_steer_mix",
+    "SocketCanTransport",
+    "encode_frame",
+    "decode_frame",
+    "build_filters",
     "Supervisor",
     "SupervisorConfig",
     "SupervisorStats",
