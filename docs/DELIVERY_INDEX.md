@@ -45,6 +45,20 @@ python tests/test_smoke.py        # 7 项冒烟测试
 | 现场 SOP | 勘察→安装→调试→日检→故障码→15 项 SAT→备件→培训 | `docs/ops/P2_现场安装与验收SOP.md` |
 | 对标记录 | 5 个高星仓库的采纳/不采纳理由 | `docs/benchmark/GITHUB_BENCHMARK.md` |
 | 控制代码 | 卷扬安全控制器、任务层、行为树、诊断 | `slopehaul/deploy/{winch,mission,bt,diagnostics}.py` |
-| 回归 | `pytest tests -q` → 46 passed | `tests/` |
+| 回归 | `pytest tests -q` → 53 passed | `tests/` |
 
-交付边界（必须向客户讲清）：所有能力值为核算 + 仿真，未做 70° 加载实测；三维 STEP 未做，二维 DXF 可开料但不能替代干涉复核；BOM 价为 2026-11 询价口径。
+交付边界（必须向客户讲清）：所有能力值为核算 + 仿真，未做 70° 加载实测；三维 STEP 已做到名义几何 + 干涉 + 质量，但未做整机 FEA；BOM 价为 2026-11 询价口径。
+
+## 交付级补齐（三维 / FAT / 电控施工）
+
+| 类别 | 交付物 | 位置 | 关键数 |
+|---|---|---|---|
+| 三维装配 | 承载小车 + 导轨 STEP、卷扬 STEP（AP214） | `cad/out/SLH-P2-03/05_*.STEP`（脚本 `cad/build_step_p2.py`） | 碰撞 0，整备 376.6 vs 380 kg |
+| 三维复核报告 | 质量表、干涉分类、与二维图差异处置 | `docs/design/P2_三维装配复核.md` | 3 处干涉已修 |
+| FAT 试验台 | 70°/500 kg 试验塔图纸 | `cad/out/SLH-P2-06_FAT TEST TOWER` | 1:50 |
+| FAT 规程 | 11 项判据、仪表、记录表、停机规则 | `docs/manufacturing/P2_FAT试验规程.md` | 11 项 |
+| 虚拟 FAT | 判据预测与裕度 | `python -m scripts.virtual_fat` → `results/fat_report.json` | 281 s / 80 mm |
+| 电控施工 | 柜内布置 E03、端子排 E04、端子网表 | `cad/out/SLH-P2-E03/E04`、`wiring_terminal_p2.csv` | 11 器件 / 45 线 |
+| 电控制造文档 | 柜体、器件、端子分配、通电检查与调试 | `docs/manufacturing/P2_电控柜制造与接线.md` | 8 + 8 步 |
+
+测试：`pytest tests -q` → **53 passed**（新增 7 项：网表自洽 / 端子容量 / 400V 分组 / FAT 判据裕度）。
