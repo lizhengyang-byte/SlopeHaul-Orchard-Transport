@@ -10,7 +10,8 @@ set(CORE_SRC
     core/src/slh_can.c
     core/src/slh_fault.c
     core/src/slh_supervisor.c
-    core/src/slh_winch.c)
+    core/src/slh_winch.c
+    core/src/slh_params.c)
 
 add_library(slh_core STATIC ${CORE_SRC})
 target_include_directories(slh_core PUBLIC core/inc)
@@ -25,7 +26,7 @@ add_test(NAME core COMMAND slh_core_test)
 if(CMAKE_CROSSCOMPILING AND CMAKE_C_COMPILER MATCHES "arm-none-eabi")
     add_library(slh_firmware_obj OBJECT
         app/src/app_main.c app/src/app_tasks.c
-        bsp/src/bsp_fdcan.c bsp/src/bsp_io.c)
+        bsp/src/bsp_fdcan.c bsp/src/bsp_io.c bsp/src/bsp_flash.c)
     target_compile_options(slh_firmware_obj PRIVATE
         -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -Wall)
     target_include_directories(slh_firmware_obj PRIVATE

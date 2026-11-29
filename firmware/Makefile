@@ -1,7 +1,7 @@
 CC ?= gcc
 CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Werror -Icore/inc
 LDLIBS ?= -lm
-CORE_SRC := core/src/slh_can.c core/src/slh_fault.c core/src/slh_supervisor.c core/src/slh_winch.c
+CORE_SRC := core/src/slh_can.c core/src/slh_fault.c core/src/slh_supervisor.c core/src/slh_winch.c core/src/slh_params.c
 OUT := build
 
 .PHONY: test clean arm
