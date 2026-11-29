@@ -172,9 +172,11 @@ def draw_winch(msp):
     rect(msp, fx, fy, 40, 40)
     circle(msp, fx + 20, fy + 20, 16)
     circle(msp, fx + 20, fy + 20, 8, "HIDDEN")
+    rect(msp, fx - 12, fy - 6, 64, 4, layer="HIDDEN")   # 滑橢底板 640 宽
     dim_h(msp, fx, fx + 40, fy + 48, 400)
+    dim_h(msp, fx - 12, fx + 52, fy - 12, 640)          # 与三维一致的滑橢宽
     dim_v(msp, fy, fy + 40, fx - 8, 400)
-    txt(msp, "FRONT VIEW 1:10", fx, fy - 8, 3.5)
+    txt(msp, "FRONT VIEW 1:10  DRUM 320x400 / SKID 640 WIDE", fx - 12, fy - 20, 3.0)
 
     # 绳路与制动说明
     txt(msp, "ROPE ROUTE", 190, 190, 3.5)
@@ -193,6 +195,7 @@ def draw_winch(msp):
         "4. DRUM GROOVE PITCH 13 mm, 2 LAYERS MAX (80 m).",
         "5. WINCH BASE 4 x M16 TO CONCRETE 1.0 m3, 17.2 kN.",
         "6. ENCODER ON DRUM + ROPE SPEED FOR SLACK / BREAK.",
+        "7. SKID BASE 1200 x 640 (3D ASSY BBOX 1200 x 640 x 700).",
     ], x=240, y=272)
 
 
