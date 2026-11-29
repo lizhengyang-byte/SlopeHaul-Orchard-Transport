@@ -1,5 +1,6 @@
 #include "slh_can.h"
 #include "slh_fault.h"
+#include "slh_params.h"
 #include "slh_supervisor.h"
 #include "slh_winch.h"
 
@@ -187,12 +188,37 @@ static void test_faults(void) {
     CHECK(tbl[0].code == 1001u, "表首应为 1001");
 }
 
+static void test_params(void) {
+    slh_params_t p, q;
+    uint8_t raw[SLH_PARAMS_LEN];
+    slh_params_defaults(&p);
+    CHECK(slh_params_valid(&p), "默认参数应合法");
+    CHECK(slh_params_pack(&p, raw) == 0, "默认参数应可打包");
+    CHECK(raw[32] != 0u || raw[33] != 0u, "CRC 不应为 0");
+    CHECK(slh_params_unpack(raw, SLH_PARAMS_LEN, &q) == 0, "应可解包");
+    CHECK(NEAR(q.tension_span_n, 20000.0f, 0.1f) && NEAR(q.drum_radius_m, 0.16f, 0.001f), "解包数值不一致");
+
+    uint8_t bad[SLH_PARAMS_LEN];
+    memcpy(bad, raw, SLH_PARAMS_LEN);
+    bad[32] ^= 0x01u;
+    CHECK(slh_params_unpack(bad, SLH_PARAMS_LEN, &q) == -4, "CRC 错应拒绝（-4）");
+    memcpy(bad, raw, SLH_PARAMS_LEN);
+    bad[0] ^= 0xFFu;
+    CHECK(slh_params_unpack(bad, SLH_PARAMS_LEN, &q) == -2, "magic 错应拒绝（-2）");
+    CHECK(slh_params_unpack(raw, SLH_PARAMS_LEN - 1u, &q) != 0, "长度不对应拒绝");
+
+    slh_params_t r = p;
+    r.payload_limit_kg = 5000.0f;
+    CHECK(!slh_params_valid(&r) && slh_params_pack(&r, raw) == -1, "越界参数不得落盘");
+}
+
 int main(void) {
     test_crc();
     test_can_roundtrip();
     test_supervisor();
     test_winch();
     test_faults();
+    test_params();
     printf("%d checks, %d failed\n", g_checks, g_fail);
     return g_fail == 0 ? 0 : 1;
 }
