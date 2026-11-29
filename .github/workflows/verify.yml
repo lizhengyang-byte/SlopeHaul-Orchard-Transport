@@ -27,10 +27,13 @@ jobs:
           python -m scripts.make_prototype_layout
           python -m scripts.run_planner_demo
           python -m scripts.train_soil_classifier
-      - name: Build drawings (DXF/PDF/PNG)
+      - name: Design calcs (P2)
+        run: python -m scripts.calc_p2
+      - name: Build drawings
         run: |
           python -m cad.build_drawings
           python -m cad.build_electrical
+          python -m cad.build_drawings_p2
       - name: Upload generated artifacts
         uses: actions/upload-artifact@v4
         with:

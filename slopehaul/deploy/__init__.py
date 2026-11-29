@@ -13,6 +13,15 @@ from slopehaul.deploy.can_protocol import (
 )
 from slopehaul.deploy.jetson_node import JetsonNode, NodeConfig, NodeStats, RecordTransport, skid_steer_mix
 from slopehaul.deploy.supervisor import Supervisor, SupervisorConfig, SupervisorStats
+from slopehaul.deploy.winch import (
+    WinchCommand,
+    WinchConfig,
+    WinchState,
+    WinchSupervisor,
+    brake_capacity,
+    required_pull,
+    slope_component,
+)
 
 __all__ = [
     "CMD_BASE_ID",
@@ -32,4 +41,11 @@ __all__ = [
     "Supervisor",
     "SupervisorConfig",
     "SupervisorStats",
+    "WinchCommand",
+    "WinchConfig",
+    "WinchState",
+    "WinchSupervisor",
+    "brake_capacity",
+    "required_pull",
+    "slope_component",
 ]
