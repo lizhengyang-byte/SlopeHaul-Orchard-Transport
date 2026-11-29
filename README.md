@@ -148,7 +148,27 @@ python -m cad.build_drawings     # 机械 4 张：DXF + PDF + PNG
 python -m cad.build_electrical   # 电气 2 张 + 线束表
 ```
 
-部署侧代码 `slopehaul/deploy/` 已给出上车可用的最小闭环：CAN 应用层协议（0x180/0x200，CRC-16/CCITT）、H7 侧 200 Hz 监督器（心跳 200 ms 看门狗、扭矩斜率限制、急停锁存）、Jetson 侧 20 Hz 定频节点（含 deadline miss 统计），12 项单测随 `pytest tests/test_deploy.py` 跑通。
+部署侧代码 `slopehaul/deploy/` 已给出上车可用的最小闭环：CAN 应用层协议（0x180/0x200，CRC-16/CCITT）、H7 侧 200 Hz 监督器（心跳 200 ms 看门狗、扭矩斜率限制、急停锁存）、Jetson 侧 20 Hz 定频节点（含 deadline miss 统计）。
+
+## 生产就绪层：任务 / 编排 / 诊断（对标 1.6 万星开源栈）
+
+一句话：**只借架构，不搬依赖**。ROS 2 / ArduPilot 那套在单机单坡道场景里代价大于收益，所以把它们的判据抄成纯 Python 的四个文件。
+
+| 层 | 文件 | 能力 | 对标 |
+|---|---|---|---|
+| 任务 | `deploy/mission.py` | 站点序列、停留、越界围栏、低电 RTL、重试、断点续跑 | ArduPilot AUTO/RTL/FENCE（16443★）、MissionPlanner（2426★） |
+| 编排 | `deploy/bt.py` | 行为树：Sequence / Selector / Retry / Condition，RUNNING 透传，失败可重试 | Nav2（5121★）去插件版 |
+| 执行 | `deploy/winch.py`、`supervisor.py` | 张力闭环、松绳、超速锁存、200 Hz 监督 | 自研（P2 核心） |
+| 诊断 | `deploy/diagnostics.py` | 设备生命周期、15 条故障码（1001…9001）、看门狗、健康聚合 | ros2-control（1073★）、OpenMower（6771★） |
+
+判定顺序写死为：急停/故障 → 围栏 → 低电 → 载荷超限 → 任务。故障优先级高于任务，是现场最容易写反的一条。
+
+```bash
+python -m pytest tests -q        # 全仓 46 passed（含 11 项任务/诊断/行为树）
+```
+
+- 对标清单与“不采纳理由”：[`docs/benchmark/GITHUB_BENCHMARK.md`](docs/benchmark/GITHUB_BENCHMARK.md)
+- 现场安装/点检/故障码/15 项 SAT：[`docs/ops/P2_现场安装与验收SOP.md`](docs/ops/P2_现场安装与验收SOP.md)
 
 两处必须提前知道的边界：图纸模型空间是**纸张坐标**（1:10），量图元要 ×10，标注写的是真实值；三维 STEP 装配尚未做（本机无 cadquery/freecad），二维 DXF 足以开料与焊接，但管路与干涉仍需三维复核。这两条已写进 `cad/README.md` 与 `docs/manufacturing/03` 的 v1.1 计划。
 
@@ -181,6 +201,8 @@ docs/                  设计说明、结果解读、参考项目
   design/              P2（70°/500 kg）总方案
   prototype/           整机样机 P1 方案与 BOM
   manufacturing/       图纸清单与工艺、检验与验收、试制与交付清单、P2 批量生产方案
+  benchmark/           高分开源项目对标与拼装记录
+  ops/                 现场安装/点检/故障码/验收 SOP
 tests/                 冒烟回归 + 新增模块回归
 ```
 
