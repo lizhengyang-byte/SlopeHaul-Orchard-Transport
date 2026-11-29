@@ -159,12 +159,12 @@ python -m cad.build_electrical   # 电气 2 张 + 线束表
 | 任务 | `deploy/mission.py` | 站点序列、停留、越界围栏、低电 RTL、重试、断点续跑 | ArduPilot AUTO/RTL/FENCE（16443★）、MissionPlanner（2426★） |
 | 编排 | `deploy/bt.py` | 行为树：Sequence / Selector / Retry / Condition，RUNNING 透传，失败可重试 | Nav2（5121★）去插件版 |
 | 执行 | `deploy/winch.py`、`supervisor.py` | 张力闭环、松绳、超速锁存、200 Hz 监督 | 自研（P2 核心） |
-| 诊断 | `deploy/diagnostics.py` | 设备生命周期、15 条故障码（1001…9001）、看门狗、健康聚合 | ros2-control（1073★）、OpenMower（6771★） |
+| 诊断 | `deploy/diagnostics.py` | 设备生命周期、19 条故障码（1001…9001 + 2001/2101/2002/2201）、看门狗、健康聚合 | ros2-control（1073★）、OpenMower（6771★） |
 
 判定顺序写死为：急停/故障 → 围栏 → 低电 → 载荷超限 → 任务。故障优先级高于任务，是现场最容易写反的一条。
 
 ```bash
-python -m pytest tests -q        # 全仓 53 passed（含 11 项任务/诊断与 7 项网表/FAT）
+python -m pytest tests -q        # 全仓 64 passed（含 11 项任务/诊断、7 项网表/FAT、7 项 SocketCAN、4 项固件契约）
 ```
 
 - 对标清单与“不采纳理由”：[`docs/benchmark/GITHUB_BENCHMARK.md`](docs/benchmark/GITHUB_BENCHMARK.md)
@@ -187,6 +187,34 @@ python -m pytest tests -q        # 全仓 53 passed（含 11 项任务/诊断与
 一句实话：**这是“可执行的试验包”，不是“已通过的试验”**——70° 台架与 500 kg 配重按规程跑完、数据回填后，才能说 FAT 通过。
 
 两处必须提前知道的边界：图纸模型空间是**纸张坐标**（1:10），量图元要 ×10，标注写的是真实值；三维 STEP 已做到“名义几何 + 干涉 + 质量”，但焊缝、销轴螺纹、液压管路未建模，整机 FEA 与运动仿真也未做。
+
+## 控制固件（H7）：让样机动起来，而不是只有图纸
+
+前面交付的是"能造出来"，这一节补的是"通电以后谁在管安全"。控制走**两层**：
+
+| 层 | 载体 | 周期 | 职责 | 代码 |
+|---|---|---|---|---|
+| 决策 | Jetson Orin Nano | 20 Hz / 100 Hz | 规划、任务序列、转矩分配 | `slopehaul/deploy/jetson_node.py` |
+| 监督 | STM32H743（SLH-H7 板） | 200 Hz | 心跳看门狗、扭矩斜率、分级停机、急停锁存 | `firmware/core/*` |
+
+安全判据全部在 H7 本地：Jetson 死机 → 200 ms 内 HOLD 且扭矩归零；断线 → 弹簧制动失电抱死（0.6 s）；急停 → 双通道硬件切 K1/K2（≤50 ms），且**松手不自动恢复**。
+
+| 交付 | 文件 | 状态 |
+|---|---|---|
+| 纯 C 核心（CAN 编解码 / 故障码 / 监督器 / 卷扬状态机） | `firmware/core/` | **已实现，host gcc 49 项断言通过** |
+| FreeRTOS 任务编排 | `firmware/app/` | 骨架，随 CubeMX 工程编译 |
+| FDCAN / DI-DO / ADC 板级实现 | `firmware/bsp/` | 骨架，按引脚表核对 |
+| 引脚表 + CubeMX 配置（时钟/位时序/滤波器/优先级） | `firmware/board/{pinmap.csv,cubemx_setup.md}` | 定稿，可照单点配 |
+| Jetson 侧 SocketCAN 实装（不依赖 python-can） | `slopehaul/deploy/socketcan.py` | 已实现，7 项假 socket 测试 |
+| 烧录 / 实时性 / 标定 / 六项台架否决试验 | `docs/ops/P2_固件烧录与台架标定.md` | 作业规程 |
+
+```bash
+cd firmware && make test                 # 49 checks, 0 failed（x86 上跑核心逻辑）
+python -m slopehaul.deploy.socketcan can0 --listen   # Jetson 侧收反馈、报超时节点
+```
+
+- 契约保护：Python 与 C 的 CAN 常量、故障码（1001…9001 + 2001/2101/2002/2201）由 `tests/test_firmware_contract.py` 自动比对，改一边不改另一边直接红。
+- 一句实话：**core 没有在真实 H7 上跑过**。上板必须过 B1–B6（心跳丢失 / 双通道急停 / 通道不一致 / 过速 / 松绳 / 断线抱闸），时序用示波器量 5 ms ±0.2 ms。
 
 ## 复刻来源（重要）
 
@@ -212,14 +240,15 @@ slopehaul/
   eval/                五场景、指标、批量评测
 cad/                   图纸生成脚本（P1 机械/电气 + P2 4 张 + FAT 塔 + 电控柜 + STEP），产物在 cad/out
 scripts/               跑批 / 训练 / 出图 / 规划演示 / 整机布局图 / P2 核算 / 虚拟 FAT
+firmware/              H7 控制固件：core（纯 C 可测）/ app（FreeRTOS）/ bsp / board
 models/                土壤分类权重（JSON，可由脚本复现）
 docs/                  设计说明、结果解读、参考项目
   design/              P2 总方案、三维装配复核
   prototype/           整机样机 P1 方案与 BOM
   manufacturing/       图纸清单与工艺、检验与验收、FAT 规程、电控柜制造、P2 批量生产
   benchmark/           高分开源项目对标与拼装记录
-  ops/                 现场安装/点检/故障码/验收 SOP
-tests/                 冒烟回归 + 新增模块回归
+  ops/                 现场安装/点检/故障码/验收 SOP、固件烧录与台架标定
+tests/                 冒烟回归 + 新增模块回归 + SocketCAN + 固件契约
 ```
 
 ## 诚实的局限
@@ -231,6 +260,7 @@ tests/                 冒烟回归 + 新增模块回归
 - 整机样机的 BOM 价格为 2026-11 询价口径，批量采购可降约 15%，但**未做样机实测**，所有能力值均来自核算与仿真。
 - P2 的 8.58 kN 牵引力、17.2 kN 锚固、2.6 kN·m 制动全是核算值，**未做 70° 加载试验**；FAT 试验包已就绪（规程 + 试验塔 + 虚拟预测），但数据仍待实测回填。
 - 导轨铺设依赖现场勘察（坡面连续性、岩石/土质、转弯半径 ≥8 m），一套系统覆盖一条坡道，不做跨坡道自动切换。
+- 控制固件的 `core/` 只在 x86 上通过 49 项断言，**未上真实 H7**；`app/bsp` 依赖 CubeMX 生成物，本仓库不含 `.ioc`/`.hex`。EMC、高低温、Bootloader、参数持久化均未做。
 
 ## 许可
 
