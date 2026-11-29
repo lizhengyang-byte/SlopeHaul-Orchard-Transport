@@ -34,3 +34,17 @@ python tests/test_smoke.py        # 7 项冒烟测试
 | S5 26° 湿滑坡 | 被动滑停 3.2 m | 主动拦停 4.1 m，P95 滑移 0 |
 
 平均滑移率 10.85% → 0.02%，到达率 2/5 → 4/5，倾翻 0 次。
+
+## 生产交付包（P2 / 70° / 500 kg）
+
+| 类别 | 交付物 | 位置 |
+|---|---|---|
+| 总方案 | P2 70°/500 kg 卷扬牵引系统 | `docs/design/P2_70deg_500kg_总方案.md` |
+| 批量生产 | 年产 50 套、BOM 4.75 万元/套、工装 J-01…J-05、FAT 判据 | `docs/manufacturing/P2_批量生产方案.md` |
+| 生产图纸 | 4 张 A3（DXF/PDF/PNG）：小车 / 导轨锚固 / 卷扬 / 70° 总布置 | `cad/out/SLH-P2-01…04` |
+| 现场 SOP | 勘察→安装→调试→日检→故障码→15 项 SAT→备件→培训 | `docs/ops/P2_现场安装与验收SOP.md` |
+| 对标记录 | 5 个高星仓库的采纳/不采纳理由 | `docs/benchmark/GITHUB_BENCHMARK.md` |
+| 控制代码 | 卷扬安全控制器、任务层、行为树、诊断 | `slopehaul/deploy/{winch,mission,bt,diagnostics}.py` |
+| 回归 | `pytest tests -q` → 46 passed | `tests/` |
+
+交付边界（必须向客户讲清）：所有能力值为核算 + 仿真，未做 70° 加载实测；三维 STEP 未做，二维 DXF 可开料但不能替代干涉复核；BOM 价为 2026-11 询价口径。
