@@ -1,6 +1,11 @@
 __pycache__/
 *.pyc
-.venv/
+results/
+cad/out/*.dxf
+cad/out/*.pdf
+cad/out/*.png
+models/*.json.bak
 .pytest_cache/
 *.png
 *.npz
+firmware/build/
