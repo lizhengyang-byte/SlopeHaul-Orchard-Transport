@@ -164,13 +164,29 @@ python -m cad.build_electrical   # 电气 2 张 + 线束表
 判定顺序写死为：急停/故障 → 围栏 → 低电 → 载荷超限 → 任务。故障优先级高于任务，是现场最容易写反的一条。
 
 ```bash
-python -m pytest tests -q        # 全仓 46 passed（含 11 项任务/诊断/行为树）
+python -m pytest tests -q        # 全仓 53 passed（含 11 项任务/诊断与 7 项网表/FAT）
 ```
 
 - 对标清单与“不采纳理由”：[`docs/benchmark/GITHUB_BENCHMARK.md`](docs/benchmark/GITHUB_BENCHMARK.md)
 - 现场安装/点检/故障码/15 项 SAT：[`docs/ops/P2_现场安装与验收SOP.md`](docs/ops/P2_现场安装与验收SOP.md)
 
-两处必须提前知道的边界：图纸模型空间是**纸张坐标**（1:10），量图元要 ×10，标注写的是真实值；三维 STEP 装配尚未做（本机无 cadquery/freecad），二维 DXF 足以开料与焊接，但管路与干涉仍需三维复核。这两条已写进 `cad/README.md` 与 `docs/manufacturing/03` 的 v1.1 计划。
+## 三维、FAT 与电控施工（把“核算”变成“可验证、可接线”）
+
+三件事补齐了二维图给不出的东西：装配干涉与质量、70° 试验怎么做、柜子怎么接线。
+
+| 交付 | 文件/命令 | 关键结论 |
+|---|---|---|
+| 三维装配 + 干涉 + 质量 | `python -m cad.build_step_p2` → `SLH-P2-03_CARRIAGE.STEP` / `SLH-P2-05_WINCH.STEP` | 49 + 12 实体，**未预期碰撞 0**（6 处为轴孔配合）；整备 **376.6 kg vs 380 kg（−0.9%）** |
+| 70° 试验台 + FAT 规程 | `python -m cad.build_fat_tower` → `SLH-P2-06`；`docs/manufacturing/P2_FAT试验规程.md` | 11 项判据、仪表精度、记录表、停机规则 |
+| 虚拟 FAT（先算再试） | `python -m scripts.virtual_fat` → `results/fat_report.json` | 11 项预计全过：281 s / 8.58 kN / 制动 80 mm / 伸长 68 mm |
+| 电控施工图 + 端子网表 | `python -m cad.build_cabinet` → `SLH-P2-E03/E04` + `wiring_terminal_p2.csv` | 11 台器件、3×12 端子、**45 条线**，400V 与 24V 分组建模 |
+
+- 三维复核报告（含与二维图的唯一尺寸冲突及处置）：[`docs/design/P2_三维装配复核.md`](docs/design/P2_三维装配复核.md)
+- 电控柜制造与接线（含通电前 8 项检查、八步调试）：[`docs/manufacturing/P2_电控柜制造与接线.md`](docs/manufacturing/P2_电控柜制造与接线.md)
+
+一句实话：**这是“可执行的试验包”，不是“已通过的试验”**——70° 台架与 500 kg 配重按规程跑完、数据回填后，才能说 FAT 通过。
+
+两处必须提前知道的边界：图纸模型空间是**纸张坐标**（1:10），量图元要 ×10，标注写的是真实值；三维 STEP 已做到“名义几何 + 干涉 + 质量”，但焊缝、销轴螺纹、液压管路未建模，整机 FEA 与运动仿真也未做。
 
 ## 复刻来源（重要）
 
@@ -194,13 +210,13 @@ slopehaul/
   control/             自适应控制、稳定性包络、驻车状态机、安全监督、失效安全阶梯
   agents/transporter.py感知-决策-控制串联，含 baseline/proposed 两套策略
   eval/                五场景、指标、批量评测
-cad/                   图纸生成脚本（P1 机械 4 张 + 电气 2 张 + P2 4 张），产物在 cad/out
-scripts/               跑批 / 训练 / 出图 / 规划演示 / 整机布局图 / P2 核算(calc_p2)
+cad/                   图纸生成脚本（P1 机械/电气 + P2 4 张 + FAT 塔 + 电控柜 + STEP），产物在 cad/out
+scripts/               跑批 / 训练 / 出图 / 规划演示 / 整机布局图 / P2 核算 / 虚拟 FAT
 models/                土壤分类权重（JSON，可由脚本复现）
 docs/                  设计说明、结果解读、参考项目
-  design/              P2（70°/500 kg）总方案
+  design/              P2 总方案、三维装配复核
   prototype/           整机样机 P1 方案与 BOM
-  manufacturing/       图纸清单与工艺、检验与验收、试制与交付清单、P2 批量生产方案
+  manufacturing/       图纸清单与工艺、检验与验收、FAT 规程、电控柜制造、P2 批量生产
   benchmark/           高分开源项目对标与拼装记录
   ops/                 现场安装/点检/故障码/验收 SOP
 tests/                 冒烟回归 + 新增模块回归
@@ -213,7 +229,7 @@ tests/                 冒烟回归 + 新增模块回归
 - 静止或低滑移时附着系数几乎不可观测（S1 的 μ 估计 MAE 0.224 即由此而来），此时只给先验区间，不谎报精确值。
 - 场景参数按山地果园常见工况设定，尚未用实测地形数据标定。
 - 整机样机的 BOM 价格为 2026-11 询价口径，批量采购可降约 15%，但**未做样机实测**，所有能力值均来自核算与仿真。
-- P2 的 8.58 kN 牵引力、17.2 kN 锚固、2.6 kN·m 制动全是核算值，**未做 70° 加载试验**；首次样机必须按 `docs/manufacturing/P2_批量生产方案.md` 第 5 节做 FAT（500 kg 配重 + 70° 试验塔 + 静态驻车 10 min）。
+- P2 的 8.58 kN 牵引力、17.2 kN 锚固、2.6 kN·m 制动全是核算值，**未做 70° 加载试验**；FAT 试验包已就绪（规程 + 试验塔 + 虚拟预测），但数据仍待实测回填。
 - 导轨铺设依赖现场勘察（坡面连续性、岩石/土质、转弯半径 ≥8 m），一套系统覆盖一条坡道，不做跨坡道自动切换。
 
 ## 许可
